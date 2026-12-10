@@ -83,6 +83,18 @@ label{font-size:12px;color:var(--mut);display:block;margin:0 0 3px}
 <main>
 <div class="top"><h1>📒 Team Hisab</h1><div id="status">Load ho raha hai…</div></div>
 <div id="warn" class="card" style="padding:10px;margin-bottom:8px;border-color:var(--warn)"></div>
+<div id="act" class="card" style="padding:10px;margin-bottom:8px">
+<div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+<div id="actLast" style="font-size:14px;min-width:0;word-break:break-word">🕒 Abhi koi badlav nahi</div>
+<button id="actBtn" class="ghost" type="button" style="padding:6px 10px;font-size:13px;white-space:nowrap">Sab ▼</button>
+</div>
+<div id="actList" class="hide" style="margin-top:8px"></div>
+<div id="whoRow" style="margin-top:8px">
+<input id="whoIn" maxlength="20" autocomplete="off" placeholder="Apna naam likho (sabko dikhega kisne badlav kiya)" style="margin-bottom:6px">
+<button id="whoSave" class="go" type="button">Naam save karo</button>
+</div>
+<div id="whoNow" class="hide" style="margin-top:6px;font-size:13px;color:var(--mut)">Aap: <b id="whoName"></b> <button id="whoEdit" class="ghost" type="button" style="padding:3px 8px;font-size:12px;margin-left:6px">✏️ naam badlo</button></div>
+</div>
 <div class="card" style="padding:10px;margin-bottom:8px">
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <button id="admBtn" class="ghost" type="button">🔒 Admin (delete locked)</button>
@@ -262,11 +274,15 @@ label{font-size:12px;color:var(--mut);display:block;margin:0 0 3px}
 </div>
 <div id="csOn" class="hide">
 <div id="csState" style="font-size:14px;margin-bottom:8px"></div>
+<button class="go" id="csLink" type="button" style="margin-bottom:8px">🔗 Dost ke liye link copy karo</button>
+<a class="ghost" id="csWa" target="_blank" rel="noopener" href="#" style="display:block;margin-bottom:8px">💬 Dost ko WhatsApp par bhejo</a>
 <button class="ghost" id="csNow" type="button" style="width:100%;margin-bottom:8px">🔄 Abhi sync karo</button>
 <button class="ghost" id="csCopy" type="button" style="width:100%;margin-bottom:8px">📋 Setup code copy karo (doosre phone ke liye)</button>
+<button class="ghost" id="csRot" type="button" style="width:100%;margin-bottom:8px">🔑 Naya Sync code (purana link band karo)</button>
 <button class="ghost" id="csOffBtn" type="button" style="width:100%;color:var(--out)">Cloud se alag karo</button>
 </div>
 <div id="csMsg" style="font-size:14px;color:var(--mut);margin-top:6px"></div>
+<div id="csVer" style="font-size:12px;color:var(--mut);margin-top:6px"></div>
 </div>
 <div class="card" id="xlCard" style="margin-top:16px">
 <h2>📊 Excel me export</h2>
@@ -300,9 +316,12 @@ function mkStore(name,lk){
 var s={name:name,lk:lk,items:[],col:null,migrated:false,local0:[],tomb:{}};
 try{var r=JSON.parse(localStorage.getItem(lk)||"[]");s.items=Array.isArray(r)?r:[]}catch(e){}
 try{var tb=JSON.parse(localStorage.getItem(lk+"-tomb")||"{}");s.tomb=(tb&&typeof tb==="object"&&!Array.isArray(tb))?tb:{}}catch(e){s.tomb={}}
+s.snap={};s.items.forEach(function(x){if(x&&x.id!=null)s.snap[x.id]=JSON.stringify(x)});
 s.local0=s.items.slice();return s}
-var S={ent:mkStore("entries","team-hisab-v2"),team:mkStore("tteams","team-hisab-tteams"),mine:mkStore("myentries","team-hisab-myent"),meta:mkStore("meta","team-hisab-meta")};
-var lsOK=true,saveFail=false,idb=null,CFG=null;
+var S={ent:mkStore("entries","team-hisab-v2"),team:mkStore("tteams","team-hisab-tteams"),mine:mkStore("myentries","team-hisab-myent"),meta:mkStore("meta","team-hisab-meta"),log:mkStore("activity","team-hisab-act")};
+var lsOK=true,saveFail=false,idb=null,CFG=null,QUIET=false,WHO="";
+try{WHO=localStorage.getItem("team-hisab-who")||""}catch(e){}
+function snapRebuild(s){s.snap={};s.items.forEach(function(x){if(x&&x.id!=null)s.snap[x.id]=JSON.stringify(x)})}
 try{localStorage.setItem("__t","1");localStorage.removeItem("__t")}catch(e){lsOK=false}
 function idbOpen(cb){try{var r=indexedDB.open("team-hisab",1);r.onupgradeneeded=function(){r.result.createObjectStore("kv")};r.onsuccess=function(){idb=r.result;cb()};r.onerror=function(){cb()};r.onblocked=function(){cb()}}catch(e){cb()}}
 function idbPut(k,v){if(!idb)return;try{idb.transaction("kv","readwrite").objectStore("kv").put(v,k)}catch(e){}}
@@ -322,14 +341,24 @@ status(s&&s.col?"✓ Auto-save (cloud)":(CFG?"✓ Phone me save · ☁️ cloud 
 function status(t){$("status").textContent=t}
 function sPut(s,item){
 item._u=Date.now();
+var oldStr=s.snap&&s.snap[item.id],old=null;try{old=oldStr?JSON.parse(oldStr):null}catch(e){}
+if(s.name==="tteams"){
+var op={},np={},tn=Date.now();
+((old&&old.pays)||[]).forEach(function(p){op[p.id]=JSON.stringify(p)});
+(item.pays||[]).forEach(function(p){np[p.id]=1;if(op[p.id]!==JSON.stringify(p))p._u=tn});
+Object.keys(op).forEach(function(pid){if(!np[pid])s.tomb[pid]=tn});
+tombSave(s);
+}
 var i=s.items.findIndex(function(x){return x.id===item.id});
 if(i>-1)s.items[i]=item;else s.items.push(item);
 sSave(s);
 if(saveFail){okStatus(s)}else if(s.col){s.col.doc(String(item.id)).set(item).then(function(){status("✓ Auto-save (cloud)")},function(){status("✓ Phone me save (cloud error)")})}
 else okStatus(s);
+s.snap[item.id]=JSON.stringify(item);
 cloudSoon();
+if(s.name!=="activity"&&!QUIET)logAct(descPut(s,old,item),(s.name==="meta"&&item.id==="tour")?"meta":"");
 }
-function sDel(s,id){s.items=s.items.filter(function(x){return x.id!==id});s.tomb[id]=Date.now();tombSave(s);sSave(s);cloudSoon();if(s.col)s.col.doc(String(id)).delete().catch(function(){});okStatus(s)}
+function sDel(s,id){var gone=s.items.filter(function(x){return x.id===id})[0];s.items=s.items.filter(function(x){return x.id!==id});delete s.snap[id];s.tomb[id]=Date.now();tombSave(s);sSave(s);cloudSoon();if(gone&&!QUIET)logAct(descDel(s,gone));if(s.col)s.col.doc(String(id)).delete().catch(function(){});okStatus(s)}
 
 function r2(n){return Math.round(n*100)/100}
 function inr(n){return "₹"+Number(r2(n)).toLocaleString("en-IN",{maximumFractionDigits:2})}
@@ -492,7 +521,7 @@ function splitPay(t){var a=0,m=0;(t.pays||[]).forEach(function(p){if(p.kind==="m
 function statusLine(s,fee){return s.st==="done"?'<div class="res in">✅ Pure '+inr(fee)+' aa gaye'+(s.rem<0?' (extra '+inr(-s.rem)+')':'')+'</div>':(s.st==="none"?'<div class="res out">⏳ Abhi kuch nahi aaya. Poora '+inr(fee)+' baki hai</div>':'<div class="res warn">⏳ Abhi '+inr(s.rem)+' baki hai</div>')}
 function wipe(s,test){
 var rm=s.items.filter(test);
-s.items=s.items.filter(function(x){return !test(x)});rm.forEach(function(x){s.tomb[x.id]=Date.now()});tombSave(s);sSave(s);cloudSoon();
+s.items=s.items.filter(function(x){return !test(x)});rm.forEach(function(x){s.tomb[x.id]=Date.now();delete s.snap[x.id]});tombSave(s);sSave(s);cloudSoon();
 if(s.col)rm.forEach(function(x){s.col.doc(String(x.id)).delete().catch(function(){})});
 okStatus(s);
 }
@@ -510,13 +539,13 @@ putTeam(t);$("nTeam").value="";renderAll();$("nTeamMsg").textContent="✓ Team j
 if(a==="tdelteam"){if(needAdmin())arm("dt"+id,function(){sDel(S.team,id);if(openTeam===id)openTeam=null;renderAll()});return true}
 if(a==="hdelperson"){if(needAdmin())arm("hp"+id,function(){
 var ty=id.charAt(0)==="i"?"in":"out",nm2=id.slice(ty.length);
-wipe(S.ent,function(x){return x.t===ty&&x.n.toLowerCase()===nm2});renderAll()});return true}
+wipe(S.ent,function(x){return x.t===ty&&x.n.toLowerCase()===nm2});logAct("Hisab: "+nm2+" ki saari entries delete");renderAll()});return true}
 if(a==="wipe"){if(needAdmin())arm("w"+id,function(){
 if(id==="ent"||id==="all")wipe(S.ent,function(){return true});
 if(id==="team"||id==="all")wipe(S.team,function(){return true});
 if(id==="mine"||id==="all")wipe(S.mine,function(){return true});
 if(id==="all")wipe(S.meta,function(x){return x.id==="tour"});
-openTeam=null;renderAll()});return true}
+openTeam=null;logAct("⚠️ "+DZ[id]);renderAll()});return true}
 return false;
 }
 $("nTeam").addEventListener("keydown",function(e){if(e.key==="Enter")extraAct("addteam")});
@@ -686,11 +715,11 @@ function restoreFrom(text){
 var msg=$("bkMsg"),o;
 try{o=JSON.parse(String(text).trim())}catch(e){msg.textContent="Backup sahi nahi hai. Poora text/file chuno.";return}
 if(!o||typeof o!=="object"){msg.textContent="Backup sahi nahi hai.";return}
-var c=0;
+var c=0;QUIET=true;
 [["ent",S.ent],["team",S.team],["mine",S.mine],["meta",S.meta]].forEach(function(p){
 (Array.isArray(o[p[0]])?o[p[0]]:[]).forEach(function(x){if(x&&x.id){sPut(p[1],x);c++}});
 });
-renderAll();$("bkText").value="";msg.textContent="✓ "+c+" records restore ho gaye.";
+QUIET=false;logAct("Backup restore: "+c+" records");renderAll();$("bkText").value="";msg.textContent="✓ "+c+" records restore ho gaye.";
 }
 $("bkRestore").addEventListener("click",function(){restoreFrom($("bkText").value)});
 $("bkPick").addEventListener("change",function(){
@@ -762,14 +791,68 @@ admMsg("✓ Admin PIN set ho gaya. Ab delete ke liye PIN lagega.");admSync();ren
 function lockIcons(){document.querySelectorAll('.ic[data-a="hdel"],.ic[data-a="mdel"],.ic[data-a="tdelpay"]').forEach(function(b){if(b.textContent.indexOf("Pakka")<0){var w=isAdmin?"🗑️":"🔒";if(b.textContent!==w)b.textContent=w}})}
 try{new MutationObserver(lockIcons).observe(document.querySelector("main"),{childList:true,subtree:true})}catch(e){}
 admSync();
-function renderAll(){renderHisab();renderTour();renderMine();dangerSync()}
+function renderAll(){renderHisab();renderTour();renderMine();dangerSync();renderAct()}
 renderAll();syncRound();
 status((S.ent.items.length+S.team.items.length+S.mine.items.length)?"✓ Phone me save":"Tayyar hai");
 
+/* ================= ACTIVITY LOG (kisne kya badla) ================= */
+var actOpen=false,editingWho=false;
+function pad2(n){return ("0"+n).slice(-2)}
+function ago(t){var d=Math.floor((Date.now()-t)/1000);if(d<45)return "abhi";if(d<3600)return Math.max(1,Math.round(d/60))+" min pehle";if(d<86400)return Math.round(d/3600)+" ghante pehle";var x=new Date(t);return fd(x.getFullYear()+"-"+pad2(x.getMonth()+1)+"-"+pad2(x.getDate()))+" "+hhmm(t)}
+function descPut(s,old,nw){
+var n=s.name;
+if(n==="entries")return (old?"Hisab edit: ":"Hisab: ")+(nw.t==="in"?"+":"−")+inr(nw.a)+" "+nw.n+(nw.note?" ("+nw.note+")":"");
+if(n==="myentries")return (old?"Team Entry edit: ":"Team Entry: ")+(nw.name||nw.loc||"-")+(nw.loc&&nw.name?" ("+nw.loc+")":"")+" · "+(nw.res==="won"?"Jeete":nw.res==="lost"?"Haare":"Abhi baaki")+" · kharcha "+inr((nw.adv||0)+(nw.bal||0))+(nw.prize?" · prize "+inr(nw.prize):"");
+if(n==="tteams"){
+var op=old?(old.pays||[]):[],np=nw.pays||[];
+if(np.length>op.length){var ids={};op.forEach(function(x){ids[x.id]=1});var p=np.filter(function(x){return !ids[x.id]})[0]||np[np.length-1];return "Tournament: "+nw.name+" · "+(p.kind==="match"?"Match din":"Advance")+" "+inr(p.a)+" aaya"+(p.from?" ("+p.from+")":"")}
+if(np.length<op.length)return "Tournament: "+nw.name+" ki ek payment hatayi";
+if(old&&old.name!==nw.name)return "Team ka naam badla: "+old.name+" → "+nw.name;
+return old?"Tournament: "+nw.name+" update":"Nayi team jodi: "+nw.name}
+if(n==="meta"){if(nw.id==="admin")return old?"Admin PIN badla":"Admin PIN set kiya";return "Tournament settings: "+(nw.name?nw.name+" · ":"")+"fee "+inr(nw.fee)+" · "+nw.count+" teams"}
+return "Badlav"}
+function descDel(s,x){
+var n=s.name;
+if(n==="entries")return "Hisab entry delete: "+(x.t==="in"?"+":"−")+inr(x.a)+" "+x.n;
+if(n==="myentries")return "Team Entry delete: "+(x.name||x.loc||"-");
+if(n==="tteams")return "Team delete: "+x.name;
+return "Delete"}
+function logAct(w,k){
+var L=S.log,now=Date.now(),by=WHO||"Koi",last=null;
+L.items.forEach(function(x){if(!last||x.t>last.t)last=x});
+if(k&&last&&last.k===k&&last.by===by&&now-last.t<60000){last.w=w;last.t=now;last._u=now}
+else L.items.push({id:uid(),t:now,by:by,w:w,k:k||"",_u:now});
+if(L.items.length>300){L.items.sort(function(a,b){return b.t-a.t});L.items=L.items.slice(0,300)}
+sSave(L);cloudSoon();renderAct();
+}
+function renderAct(){
+var L=S.log.items.slice().sort(function(a,b){return b.t-a.t}),last=L[0],seen=0;
+try{seen=parseInt(localStorage.getItem("team-hisab-seen")||"0",10)||0}catch(e){}
+var me=WHO||"Koi",fresh=L.filter(function(x){return x.t>seen&&x.by!==me}).length;
+$("actLast").innerHTML=last?('🕒 <b>'+esc(last.by)+'</b> · '+esc(last.w)+' <small style="color:var(--mut)">· '+ago(last.t)+'</small>'+(fresh?' <span class="badge warn">🔔 '+fresh+' naya</span>':'')):'🕒 Abhi koi badlav nahi';
+$("actBtn").textContent=actOpen?"Band ▲":"Sab ▼";
+$("actList").classList.toggle("hide",!actOpen);
+if(actOpen)$("actList").innerHTML=L.slice(0,40).map(function(x){return '<div class="pay" style="align-items:flex-start"><span><b>'+esc(x.by)+'</b> · '+esc(x.w)+'</span><small style="white-space:nowrap;margin-left:8px">'+ago(x.t)+'</small></div>'}).join("")||'<div class="empty">Abhi koi badlav nahi.</div>';
+var ask=!WHO||editingWho;
+$("whoRow").classList.toggle("hide",!ask);$("whoNow").classList.toggle("hide",ask);$("whoName").textContent=WHO;
+}
+function markSeen(){try{localStorage.setItem("team-hisab-seen",String(Date.now()))}catch(e){}}
+$("actBtn").addEventListener("click",function(){actOpen=!actOpen;if(actOpen)markSeen();renderAct()});
+$("actLast").addEventListener("click",function(){actOpen=!actOpen;if(actOpen)markSeen();renderAct()});
+$("whoSave").addEventListener("click",function(){
+var v=$("whoIn").value.trim().slice(0,20);if(!v){$("whoIn").focus();return}
+WHO=v;try{localStorage.setItem("team-hisab-who",v)}catch(e){}idbPut("who",v);editingWho=false;$("whoIn").value="";renderAct()});
+$("whoEdit").addEventListener("click",function(){editingWho=true;$("whoIn").value=WHO;renderAct();$("whoIn").focus()});
+try{if(!localStorage.getItem("team-hisab-seen"))markSeen()}catch(e){}
+setInterval(renderAct,30000);
+
 /* ================= CLOUD SYNC (Firebase Firestore REST, free Spark plan) ================= */
-var syncing=false,syncAgain=false,changed=false,lastSync=0,lastErr="",pushT=null,needRender=false;
+var syncing=false,syncAgain=false,changed=false,lastSync=0,lastErr="",pushT=null,needRender=false,pushedAny=false,lastPing="";
 function hhmm(t){var d=new Date(t);return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
 function genCode(){var a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789",o="",b=new Uint8Array(24),j;try{crypto.getRandomValues(b)}catch(e){for(j=0;j<24;j++)b[j]=Math.floor(Math.random()*256)}for(j=0;j<24;j++)o+=a.charAt(b[j]%a.length);return o}
+function b64u(x){return btoa(x).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function unb64u(x){x=String(x).replace(/-/g,"+").replace(/_/g,"/");while(x.length%4)x+="=";return atob(x)}
+function shareLink(){return location.href.split("#")[0]+"#s="+b64u(JSON.stringify({p:CFG.p,k:CFG.k,c:CFG.c}))}
 function cfgSave(){var js=JSON.stringify(CFG);try{localStorage.setItem("team-hisab-cloud",js)}catch(e){}idbPut("cfg",js)}
 function cloudErrText(e){var m=String(e&&e.message||e),c=(m.match(/\b(\d{3})\b/)||[])[1];
 if(c==="403")return "Permission nahi mili: Firestore Rules publish nahi hue ya galat hain.";
@@ -777,37 +860,74 @@ if(c==="400")return "API key ya Project ID galat lag raha hai.";
 if(c==="404")return "Firestore database nahi mila: Project ID check karo ya database create karo.";
 if(c==="429")return "Free limit ya zyada requests. Thodi der baad try karo.";
 return "Internet ya cloud me dikkat ("+m+"). Phone me data safe hai."}
+function fx(url,opt){
+opt=opt||{};opt.cache="no-store";
+var ctl=null,t=null;
+try{ctl=new AbortController();opt.signal=ctl.signal;t=setTimeout(function(){ctl.abort()},15000)}catch(e){}
+return fetch(url,opt).then(function(r){clearTimeout(t);return r},function(e){clearTimeout(t);throw e});
+}
 function fsUrl(s,q){return "https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(CFG.p)+"/databases/(default)/documents/hisab/"+CFG.c+"_"+s.name+"?key="+encodeURIComponent(CFG.k)+(q||"")}
-function fsGet(s){return fetch(fsUrl(s)).then(function(r){
+function fsGet(s){return fx(fsUrl(s)).then(function(r){
 if(r.status===404)return {exists:false,items:[],tomb:{}};
 if(!r.ok)throw new Error("get "+r.status);
 return r.json().then(function(j){var f=j.fields||{};return {exists:true,ut:j.updateTime,items:JSON.parse((f.items&&f.items.stringValue)||"[]"),tomb:JSON.parse((f.tomb&&f.tomb.stringValue)||"{}")}})})}
 function fsPut(s,items,tomb,rem){
 var q=rem.exists?"&currentDocument.updateTime="+encodeURIComponent(rem.ut):"&currentDocument.exists=false";
-return fetch(fsUrl(s,q),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:{items:{stringValue:JSON.stringify(items)},tomb:{stringValue:JSON.stringify(tomb)}}})}).then(function(r){
+return fx(fsUrl(s,q),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:{items:{stringValue:JSON.stringify(items)},tomb:{stringValue:JSON.stringify(tomb)}}})}).then(function(r){
 if(r.ok)return "ok";if(r.status===400||r.status===409||r.status===412)return "conflict";throw new Error("put "+r.status)})}
 function canon(a){return JSON.stringify((a||[]).slice().sort(function(x,y){return String(x.id)<String(y.id)?-1:1}))}
 function canonT(t){var k=Object.keys(t||{}).sort();return JSON.stringify(k.map(function(i){return [i,t[i]]}))}
 function mergeStore(s,rem){
 var tomb={},map={},out=[],k;
 [rem.tomb||{},s.tomb||{}].forEach(function(t){for(k in t)tomb[k]=Math.max(tomb[k]||0,t[k])});
+if(s.name==="tteams"){
+var R={},L={},ids={};
+(rem.items||[]).forEach(function(x){if(x&&x.id!=null){R[x.id]=x;ids[x.id]=1}});
+s.items.forEach(function(x){if(x&&x.id!=null){L[x.id]=x;ids[x.id]=1}});
+Object.keys(ids).forEach(function(id){
+var a=R[id],b=L[id];
+if(a&&tomb[id]&&tomb[id]>=(a._u||0))a=null;
+if(b&&tomb[id]&&tomb[id]>=(b._u||0))b=null;
+if(!a&&!b)return;
+var base=!a?b:(!b?a:((b._u||0)>=(a._u||0)?b:a)),pm={},pays=[];
+[a,b].forEach(function(t){if(!t)return;(t.pays||[]).forEach(function(p){if(!p||p.id==null)return;var o=pm[p.id];if(!o||(p._u||0)>=(o._u||0))pm[p.id]=p})});
+Object.keys(pm).forEach(function(pid){var p=pm[pid];if(tomb[pid]&&tomb[pid]>=(p._u||0))return;pays.push(p)});
+pays.sort(function(x,y){return String(x.d||"")<String(y.d||"")?-1:(String(x.d||"")>String(y.d||"")?1:(String(x.id)<String(y.id)?-1:1))});
+var mt=Object.assign({},base);mt.pays=pays;mt._u=Math.max(a?(a._u||0):0,b?(b._u||0):0);out.push(mt)});
+}else{
 (rem.items||[]).concat(s.items).forEach(function(x){if(!x||x.id==null)return;var o=map[x.id];if(!o||(x._u||0)>=(o._u||0))map[x.id]=x});
 for(k in map){var x=map[k];if(tomb[k]&&tomb[k]>=(x._u||0))continue;out.push(x)}
+}
+if(s.name==="activity"){out.sort(function(a,b){return (b.t||0)-(a.t||0)});out=out.slice(0,300)}
 return {items:out,tomb:tomb}}
 function syncStore(s,tries){
 return fsGet(s).then(function(rem){
 var m=mergeStore(s,rem);
-if(canon(m.items)!==canon(s.items)||canonT(m.tomb)!==canonT(s.tomb)){s.items=m.items;s.tomb=m.tomb;sSave(s);tombSave(s);changed=true}
+if(canon(m.items)!==canon(s.items)||canonT(m.tomb)!==canonT(s.tomb)){s.items=m.items;s.tomb=m.tomb;snapRebuild(s);sSave(s);tombSave(s);changed=true}
 if(rem.exists&&canon(m.items)===canon(rem.items)&&canonT(m.tomb)===canonT(rem.tomb))return;
 return fsPut(s,m.items,m.tomb,rem).then(function(r){
-if(r==="conflict"){if(tries<3)return syncStore(s,tries+1);throw new Error("conflict 409")}})})}
-function cloudRun(){changed=false;return Promise.all(Object.keys(S).map(function(k){return syncStore(S[k],0)}))}
+if(r==="conflict"){if(tries<3)return syncStore(s,tries+1);throw new Error("conflict 409")}pushedAny=true})})}
+function pingUrl(){return "https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(CFG.p)+"/databases/(default)/documents/hisab/"+CFG.c+"_ping?key="+encodeURIComponent(CFG.k)}
+function pingGet(){return fx(pingUrl()).then(function(r){if(!r.ok)return "";return r.json().then(function(j){return (j.fields&&j.fields.t&&j.fields.t.stringValue)||""})}).catch(function(){return ""})}
+function pingSet(){var v=String(Date.now())+Math.random().toString(36).slice(2,6);return fx(pingUrl(),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:{t:{stringValue:v}}})}).then(function(r){if(r.ok)lastPing=v}).catch(function(){})}
+function cloudRun(){
+changed=false;pushedAny=false;
+return pingGet().then(function(pv){
+return Promise.all(Object.keys(S).map(function(k){return syncStore(S[k],0)})).then(function(){
+if(pushedAny)return pingSet();
+lastPing=pv})})}
+function cloudPoll(){
+if(!CFG||syncing)return;
+pingGet().then(function(v){if(CFG&&!syncing&&v&&v!==lastPing)cloudSync()});
+}
 function typingInList(){var a=document.activeElement;return !!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.closest&&a.closest("#teamList"))}
 function safeRender(){if(typingInList()){needRender=true;return}needRender=false;renderAll()}
 document.addEventListener("focusout",function(){setTimeout(function(){if(needRender&&!typingInList())safeRender()},300)});
 function cloudUi(){
 var on=!!CFG;
+$("csVer").textContent="App version: 10-Dec-v6 · Cloud "+(on?"ON":"OFF");
 $("csOff").classList.toggle("hide",on);$("csOn").classList.toggle("hide",!on);
+if(on)$("csWa").href="https://wa.me/?text="+encodeURIComponent("Team Hisab app. Is link ko Chrome/Safari me kholo, phir apna naam likho:\n"+shareLink());
 if(on)$("csState").textContent=lastErr?("⚠️ "+lastErr):(lastSync?"✓ Cloud connected · aakhri sync "+hhmm(lastSync):"Cloud connected · sync ho raha hai…");
 }
 function cloudSync(){
@@ -821,7 +941,7 @@ lastSync=Date.now();lastErr="";cloudUi();if(!saveFail)status("☁️ Cloud me sa
 function cloudSoon(){if(!CFG)return;clearTimeout(pushT);pushT=setTimeout(cloudSync,1200)}
 $("csGo").addEventListener("click",function(){
 var msg=$("csMsg"),p,k,c,raw=$("csCode").value.trim();
-if(raw){try{var o=JSON.parse(atob(raw));p=o.p;k=o.k;c=o.c}catch(e){msg.textContent="Setup code sahi nahi hai. Poora code paste karo.";return}}
+if(raw){if(raw.indexOf("#s=")>-1)raw=raw.split("#s=")[1];try{var o=JSON.parse(unb64u(raw.trim()));p=o.p;k=o.k;c=o.c}catch(e){msg.textContent="Setup code sahi nahi hai. Poora code paste karo.";return}}
 else{p=$("csProj").value.trim();k=$("csKey").value.trim();c=$("csSync").value.trim()||genCode()}
 if(!/^[a-z0-9][a-z0-9-]{3,40}$/.test(p||"")){msg.textContent="Project ID sahi nahi hai (chhote letter, number aur dash).";return}
 if(!/^AIza[0-9A-Za-z_-]{20,60}$/.test(k||"")){msg.textContent="API Key sahi nahi hai (wo AIza se shuru hoti hai).";return}
@@ -833,18 +953,36 @@ msg.textContent="✓ Cloud connect ho gaya. Ab har badlav apne aap cloud me jaye
 },function(e){syncing=false;CFG=null;cloudUi();msg.textContent="❌ "+cloudErrText(e)});
 });
 $("csNow").addEventListener("click",function(){$("csMsg").textContent="Sync ho raha hai…";cloudSync().then(function(){$("csMsg").textContent=lastErr?"":"✓ Sync ho gaya."})});
-$("csCopy").addEventListener("click",function(){if(CFG)copyTo($("csCopy"),btoa(JSON.stringify({p:CFG.p,k:CFG.k,c:CFG.c})),"📋 Setup code copy karo (doosre phone ke liye)")});
+$("csCopy").addEventListener("click",function(){if(CFG)copyTo($("csCopy"),b64u(JSON.stringify({p:CFG.p,k:CFG.k,c:CFG.c})),"📋 Setup code copy karo (doosre phone ke liye)")});
 var csArm=false;
 $("csOffBtn").addEventListener("click",function(){
 var b=this;
 if(!csArm){csArm=true;b.textContent="Pakka? Dobara dabao";setTimeout(function(){csArm=false;b.textContent="Cloud se alag karo"},4000);return}
 csArm=false;b.textContent="Cloud se alag karo";CFG=null;try{localStorage.removeItem("team-hisab-cloud")}catch(e){}idbPut("cfg","");lastSync=0;lastErr="";cloudUi();
 $("csMsg").textContent="Cloud se alag ho gaye. Phone ka data waisa hi hai, cloud ka data bhi safe hai."});
+$("csLink").addEventListener("click",function(){if(CFG)copyTo($("csLink"),shareLink(),"🔗 Dost ke liye link copy karo")});
+var rotArm=false;
+$("csRot").addEventListener("click",function(){
+var b=this;
+if(!rotArm){rotArm=true;b.textContent="Pakka? Purana link band ho jayega. Dobara dabao";setTimeout(function(){rotArm=false;b.textContent="🔑 Naya Sync code (purana link band karo)"},5000);return}
+rotArm=false;b.textContent="🔑 Naya Sync code (purana link band karo)";
+if(!CFG)return;CFG.c=genCode();cfgSave();lastSync=0;lastErr="";cloudUi();
+cloudSync().then(function(){$("csMsg").textContent=lastErr?"":"✓ Naya link ban gaya. Purana link ab kaam nahi karega. Doston ko naya link bhejo."})});
 try{var cg=JSON.parse(localStorage.getItem("team-hisab-cloud")||"null");if(cg&&cg.p&&cg.k&&cg.c)CFG=cg}catch(e){}
 $("csSync").value=genCode();cloudUi();
+(function joinFromHash(){
+var m=/^#s=([A-Za-z0-9_-]+)/.exec(location.hash||"");if(!m)return;
+var o;try{o=JSON.parse(unb64u(m[1]))}catch(e){return}
+try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+if(!(o&&/^[a-z0-9][a-z0-9-]{3,40}$/.test(o.p||"")&&/^AIza/.test(o.k||"")&&/^[A-Za-z0-9]{16,40}$/.test(o.c||"")))return;
+if(CFG){if(CFG.c!==o.c)$("csMsg").textContent="⚠️ Ye link kisi aur group ka hai. Aap abhi apne purane group me ho, isliye badla nahi.";return}
+CFG={p:o.p,k:o.k,c:o.c};syncing=true;$("csMsg").textContent="Link se cloud connect ho raha hai…";
+cloudRun().then(function(){syncing=false;cfgSave();lastSync=Date.now();lastErr="";cloudUi();status("☁️ Cloud me save ✓ "+hhmm(lastSync));$("csMsg").textContent="✓ Cloud connect ho gaya. Ab sabka data yahan dikhega.";safeRender();window.scrollTo(0,0)},
+function(e){syncing=false;CFG=null;cloudUi();$("csMsg").textContent="❌ "+cloudErrText(e)});
+})();
 document.addEventListener("visibilitychange",function(){cloudSync()});
 window.addEventListener("online",function(){cloudSync()});
-setInterval(function(){if(document.visibilityState==="visible")cloudSync()},60000);
+var pollN=0,syncSince=0;setInterval(function(){if(!syncing)syncSince=0;else if(!syncSince)syncSince=Date.now();else if(Date.now()-syncSince>60000){syncing=false;syncSince=0}if(document.visibilityState!=="visible")return;pollN++;if(pollN%15===0)cloudSync();else cloudPoll()},20000);
 
 /* ================= EXCEL EXPORT (.xlsx) ================= */
 var CRCT=null;
@@ -904,7 +1042,8 @@ var es=[["Tournament","Location","Date","Advance (₹)","Match din baki (₹)","
 sorted(S.mine.items).reverse().forEach(function(e){var k=r2((e.adv||0)+(e.bal||0));
 var rd=e.res==="lost"&&e.round?(/^\d+$/.test(e.round)?"Round "+e.round:e.round):"";
 es.push([e.name||"",e.loc||"",fd(e.d),e.adv||0,e.bal||0,k,e.res==="won"?"Jeete":(e.res==="lost"?"Haare":"Abhi baaki"),rd,e.prize||0,r2((e.prize||0)-k),e.note||""])});
-return [{name:"Summary",rows:sum,w:[26,18]},{name:"Hisab",rows:hs,w:[12,20,22,14,14,30]},{name:"Tournament Teams",rows:ts,w:[9,24,10,13,14,13,11,16]},{name:"Tournament Payments",rows:ps,w:[9,24,12,12,20,16,13,26]},{name:"Team Entry",rows:es,w:[26,20,12,13,17,15,12,14,12,12,28]}];
+var as=[["Time","Kisne","Badlav"]];S.log.items.slice().sort(function(a,b){return b.t-a.t}).forEach(function(x){var d=new Date(x.t);as.push([fd(d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()))+" "+hhmm(x.t),x.by,x.w])});
+return [{name:"Summary",rows:sum,w:[26,18]},{name:"Hisab",rows:hs,w:[12,20,22,14,14,30]},{name:"Tournament Teams",rows:ts,w:[9,24,10,13,14,13,11,16]},{name:"Tournament Payments",rows:ps,w:[9,24,12,12,20,16,13,26]},{name:"Team Entry",rows:es,w:[26,20,12,13,17,15,12,14,12,12,28]},{name:"Activity",rows:as,w:[18,18,70]}];
 }
 var isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
 function xlGo(share){
@@ -944,16 +1083,17 @@ window.addEventListener("pagehide",flushAll);
 $("mName").addEventListener("input",function(){if(metaDirty())saveMeta()});
 window.addEventListener("storage",function(e){
 Object.keys(S).forEach(function(k){var s=S[k];if(s.lk!==e.key||s.col)return;
-try{var r=JSON.parse(e.newValue||"[]");if(Array.isArray(r)){s.items=r;renderAll()}}catch(x){}})
+try{var r=JSON.parse(e.newValue||"[]");if(Array.isArray(r)){s.items=r;snapRebuild(s);renderAll()}}catch(x){}})
 });
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 idbOpen(function(){
+if(!WHO)idbGet("who",function(v){if(v&&!WHO){WHO=v;try{localStorage.setItem("team-hisab-who",v)}catch(e){}renderAct()}});
 if(!CFG)idbGet("cfg",function(v){if(!v||CFG)return;try{var o=JSON.parse(v);if(o&&o.p&&o.k&&o.c){CFG=o;try{localStorage.setItem("team-hisab-cloud",v)}catch(e){}cloudUi();cloudSync()}}catch(e){}});
 var left=Object.keys(S).length,restored=0;
 Object.keys(S).forEach(function(k){var s=S[k];
 idbGet(s.lk,function(v){
 if(s.items.length){idbPut(s.lk,JSON.stringify(s.items))}
-else if(v){try{var r=JSON.parse(v);if(Array.isArray(r)&&r.length){s.items=r;sSave(s);restored+=r.length}}catch(e){}}
+else if(v){try{var r=JSON.parse(v);if(Array.isArray(r)&&r.length){s.items=r;snapRebuild(s);sSave(s);restored+=r.length}}catch(e){}}
 if(--left===0){if(restored){renderAll();status("♻️ Purana data wapas mil gaya ("+restored+" records)")}warnSync();cloudSync()}
 })})
 });
