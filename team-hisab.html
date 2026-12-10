@@ -36,6 +36,8 @@ h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.01em}
 .alert.on{display:block}
 .alert div{margin:3px 0}
 .actbar{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13px}
+.syncbar{display:flex;align-items:center;gap:8px;background:var(--acs);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13px}
+.syncbar.bad{background:var(--card);border-color:var(--warn);color:var(--warn);font-weight:600}
 .actline{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .link{background:none;border:0;color:var(--ac);font-weight:700;font-size:13px;padding:4px 2px;white-space:nowrap}
 .hint{font-size:13px;color:var(--mut);margin:-4px 2px 10px}
@@ -121,6 +123,7 @@ details.grp>summary small{display:block;font-weight:500;color:var(--mut);font-si
 <body>
 <main>
 <header class="top"><h1>📒 Team Hisab</h1><div id="status" class="pill" role="status">Load ho raha hai…</div></header>
+<div id="syncBar" class="syncbar"><div id="syncTxt" class="actline" style="white-space:normal">☁️ Cloud check ho raha hai…</div><button id="syncBtn" class="link" type="button">🔄 Sync</button></div>
 <div id="warn" class="alert"></div>
 <div id="act" class="actbar">
 <div id="actLast" class="actline">🕒 Abhi koi badlav nahi</div>
@@ -306,23 +309,29 @@ details.grp>summary small{display:block;font-weight:500;color:var(--mut);font-si
 <summary><span>☁️ Cloud sync<small>Doosre phone par same data (free)</small></span></summary>
 <div class="gb">
 <div id="csOff">
-<p class="note">Pehle phone par Firebase ki 2 cheez daalo (Project ID aur API Key). Doosre phone par sirf "Setup code" paste karo.</p>
+<p class="note"><b>Doosra phone?</b> Pehle phone ka link ya Setup code yahan paste karo. Project ID ya Key mat daalo, warna alag group ban jayega aur data mix nahi hoga.</p>
+<label for="csCode">Doosre phone ka link ya Setup code</label>
+<input id="csCode" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Yahan paste karo (sirf doosre phone par)">
+<p class="note" style="margin-top:14px"><b>Pehla phone?</b> Firebase ki 2 cheez daalo (Project ID aur API Key). Group code apne aap ban jayega.</p>
 <label for="csProj">Firebase Project ID</label>
 <input id="csProj" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="jaise team-hisab-ab12c">
 <label for="csKey">Firebase API Key</label>
 <input id="csKey" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza...">
 <label for="csSync">Sync code (apne aap ban gaya hai)</label>
 <input id="csSync" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-<label for="csCode">Ya doosre phone ka Setup code yahan paste karo</label>
-<input id="csCode" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="(sirf doosre phone par)">
 <button class="go" id="csGo" type="button">☁️ Connect karo</button>
 </div>
 <div id="csOn" class="hide stack">
 <div id="csState" style="font-size:14px"></div>
+<div class="mc" style="margin:0"><small style="color:var(--mut)">Group code (dono phone me same hona chahiye)</small><br><b id="csGroup" style="font-size:20px;letter-spacing:.04em"></b></div>
+<button class="ghost" id="csCheck" type="button" style="width:100%">🔍 Cloud aur is phone ka data match karo</button>
 <button class="go" id="csLink" type="button">🔗 Dost ke liye link copy karo</button>
 <a class="ghost" id="csWa" target="_blank" rel="noopener" href="#" style="display:flex">💬 Dost ko WhatsApp par bhejo</a>
 <button class="ghost" id="csNow" type="button" style="width:100%">🔄 Abhi sync karo</button>
 <button class="ghost" id="csCopy" type="button" style="width:100%">📋 Setup code copy karo (doosre phone ke liye)</button>
+<div class="mc" style="margin:0"><label for="csSwitchIn">Doosre group me jana hai? Uska link ya Setup code paste karo</label>
+<input id="csSwitchIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Link ya Setup code">
+<button class="ghost" id="csSwitchGo" type="button" style="width:100%">Is group me jao</button></div>
 <button class="ghost" id="csRot" type="button" style="width:100%">🔑 Naya Sync code (purana link band karo)</button>
 <button class="ghost" id="csOffBtn" type="button" style="width:100%;color:var(--out)">Cloud se alag karo</button>
 </div>
@@ -1051,22 +1060,34 @@ pingGet().then(function(v){if(CFG&&!syncing&&v&&v!==lastPing)cloudSync()});
 function typingInList(){var a=document.activeElement;return !!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.closest&&a.closest("#teamList"))}
 function safeRender(){if(typingInList()){needRender=true;return}needRender=false;renderAll()}
 document.addEventListener("focusout",function(){setTimeout(function(){if(needRender&&!typingInList())safeRender()},300)});
+function grpId(){return CFG?CFG.c.slice(0,4)+"-"+CFG.c.slice(-4):""}
+function cntLocal(){var p=0;S.team.items.forEach(function(x){p+=(x.pays||[]).length});return {e:S.ent.items.length,p:p,m:S.mine.items.length}}
 function cloudUi(){
 var on=!!CFG;
-$("csVer").textContent="App version: 10-Dec-v7 · Cloud "+(on?"ON":"OFF");
+$("csVer").textContent="App version: 10-Dec-v8 · Cloud "+(on?"ON":"OFF");
 $("csOff").classList.toggle("hide",on);$("csOn").classList.toggle("hide",!on);
-if(on)$("csWa").href="https://wa.me/?text="+encodeURIComponent("Team Hisab app. Is link ko Chrome/Safari me kholo, phir apna naam likho:\n"+shareLink());
-if(on)$("csState").textContent=lastErr?("⚠️ "+lastErr):(lastSync?"✓ Cloud connected · aakhri sync "+hhmm(lastSync):"Cloud connected · sync ho raha hai…");
+var sb=$("syncBar"),tx=$("syncTxt"),bt=$("syncBtn"),bad=false,c=cntLocal(),pend=0;
+Object.keys(S).forEach(function(k){if(S[k].dirty)pend++});
+if(!on){bad=true;tx.textContent="⚠️ Cloud band hai. Is phone ka data doosre phone par nahi jayega.";bt.textContent="Connect"}
+else if(lastErr){bad=true;tx.textContent="⚠️ "+lastErr;bt.textContent="🔄 Sync"}
+else if(syncing){tx.textContent="☁️ Sync ho raha hai…";bt.textContent="🔄 Sync"}
+else{tx.textContent="☁️ Group "+grpId()+(lastSync?" · sync "+hhmm(lastSync):"")+(pend?" · ⏳ bhej raha hai":" ✓")+" · "+c.e+" entries, "+c.p+" payments";bt.textContent="🔄 Sync"}
+sb.classList.toggle("bad",bad);
+if(on){
+$("csWa").href="https://wa.me/?text="+encodeURIComponent("Team Hisab app. Is link ko Chrome/Safari me kholo, phir apna naam likho:\n"+shareLink());
+$("csGroup").textContent=grpId();
+$("csState").textContent=lastErr?("⚠️ "+lastErr):(lastSync?"✓ Cloud connected · aakhri sync "+hhmm(lastSync):"Cloud connected · sync ho raha hai…");
+}
 }
 function cloudSync(part){
 if(!CFG)return Promise.resolve();
 if(syncing){syncAgain=true;if(!part)againFull=true;return Promise.resolve()}
-syncing=true;
+syncing=true;cloudUi();
 return cloudRun(part).then(function(){
 lastSync=Date.now();lastErr="";cloudUi();if(!saveFail)status("☁️ Cloud me save ✓ "+hhmm(lastSync));if(changed)safeRender();
-},function(e){lastErr=cloudErrText(e);status("⚠️ Cloud sync nahi hua. Phone me save hai.");cloudUi()}).then(function(){syncing=false;if(syncAgain){syncAgain=false;var f=againFull;againFull=false;cloudSync(!f)}});
+},function(e){lastErr=cloudErrText(e);status("⚠️ Cloud sync nahi hua. Phone me save hai.");cloudUi()}).then(function(){syncing=false;cloudUi();if(syncAgain){syncAgain=false;var f=againFull;againFull=false;cloudSync(!f)}});
 }
-function cloudSoon(){if(!CFG)return;clearTimeout(pushT);pushT=setTimeout(function(){cloudSync(true)},1200)}
+function cloudSoon(){if(!CFG)return;cloudUi();clearTimeout(pushT);pushT=setTimeout(function(){cloudSync(true)},1200)}
 $("csGo").addEventListener("click",function(){
 var msg=$("csMsg"),p,k,c,raw=$("csCode").value.trim();
 if(raw){if(raw.indexOf("#s=")>-1)raw=raw.split("#s=")[1];try{var o=JSON.parse(unb64u(raw.trim()));p=o.p;k=o.k;c=o.c}catch(e){msg.textContent="Setup code sahi nahi hai. Poora code paste karo.";return}}
@@ -1096,6 +1117,32 @@ if(!rotArm){rotArm=true;b.textContent="Pakka? Purana link band ho jayega. Dobara
 rotArm=false;b.textContent="🔑 Naya Sync code (purana link band karo)";
 if(!CFG)return;CFG.c=genCode();cfgSave();lastSync=0;lastErr="";cloudUi();
 cloudSync().then(function(){$("csMsg").textContent=lastErr?"":"✓ Naya link ban gaya. Purana link ab kaam nahi karega. Doston ko naya link bhejo."})});
+$("syncBtn").addEventListener("click",function(){
+if(!CFG){openSet("csCard");return}
+if(syncing){toast("Sync chal raha hai…");return}
+toast("Sync ho raha hai…");
+cloudSync().then(function(){toast(lastErr?"⚠️ "+lastErr:"✓ Sync ho gaya")});
+});
+$("csCheck").addEventListener("click",function(){
+if(!CFG)return;var msg=$("csMsg");msg.textContent="Cloud check ho raha hai…";
+Promise.all([S.ent,S.team,S.mine].map(function(s){return fsGet(s)})).then(function(r){
+var ce=r[0].items.length,cp=0;r[1].items.forEach(function(t){cp+=(t.pays||[]).length});var cm=r[2].items.length,l=cntLocal();
+msg.textContent="Cloud me: "+ce+" entries, "+cp+" tournament payments, "+cm+" team entries. Is phone me: "+l.e+", "+l.p+", "+l.m+". "+((ce===l.e&&cp===l.p&&cm===l.m)?"✓ Barabar hai.":"Alag hain. 'Abhi sync karo' dabao.");
+},function(e){msg.textContent="❌ "+cloudErrText(e)});
+});
+function parseCode(raw){raw=String(raw||"").trim();if(raw.indexOf("#s=")>-1)raw=raw.split("#s=")[1];try{var o=JSON.parse(unb64u(raw.trim()));return (o&&o.p&&o.k&&o.c)?o:null}catch(e){return null}}
+var swArm=false;
+$("csSwitchGo").addEventListener("click",function(){
+var b=this,msg=$("csMsg"),o=parseCode($("csSwitchIn").value);
+if(!o||!/^[a-z0-9][a-z0-9-]{3,40}$/.test(o.p)||!/^AIza/.test(o.k)||!/^[A-Za-z0-9]{16,40}$/.test(o.c)){msg.textContent="Link ya Setup code sahi nahi hai. Poora paste karo.";return}
+if(CFG&&o.c===CFG.c&&o.p===CFG.p){msg.textContent="Aap pehle se isi group me ho ("+grpId()+").";return}
+if(!swArm){swArm=true;b.textContent="Pakka? Aapka data is group me jud jayega. Dobara dabao";setTimeout(function(){swArm=false;b.textContent="Is group me jao"},6000);return}
+swArm=false;b.textContent="Is group me jao";
+CFG={p:o.p,k:o.k,c:o.c};cfgSave();lastSync=0;lastErr="";lastPing="";
+Object.keys(S).forEach(function(k){S[k].dirty=(S[k].dirty||0)+1});
+msg.textContent="Group badal raha hoon…";cloudUi();
+cloudSync().then(function(){$("csSwitchIn").value="";msg.textContent=lastErr?"":"✓ Ab aap group "+grpId()+" me ho. Aapka purana data is group me jud gaya hai.";cloudUi();safeRender()});
+});
 try{var cg=JSON.parse(localStorage.getItem("team-hisab-cloud")||"null");if(cg&&cg.p&&cg.k&&cg.c)CFG=cg}catch(e){}
 $("csSync").value=genCode();cloudUi();
 (function joinFromHash(){
@@ -1103,14 +1150,16 @@ var m=/^#s=([A-Za-z0-9_-]+)/.exec(location.hash||"");if(!m)return;
 var o;try{o=JSON.parse(unb64u(m[1]))}catch(e){return}
 try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
 if(!(o&&/^[a-z0-9][a-z0-9-]{3,40}$/.test(o.p||"")&&/^AIza/.test(o.k||"")&&/^[A-Za-z0-9]{16,40}$/.test(o.c||"")))return;
-if(CFG){if(CFG.c!==o.c)$("csMsg").textContent="⚠️ Ye link kisi aur group ka hai. Aap abhi apne purane group me ho, isliye badla nahi.";return}
+if(CFG){if(CFG.c!==o.c){$("csSwitchIn").value=m[1];$("csMsg").textContent="⚠️ Ye link doosre group ka hai. Isi group me aana hai to neeche 'Is group me jao' dabao.";setTimeout(function(){openSet("csCard")},400)}return}
 CFG={p:o.p,k:o.k,c:o.c};syncing=true;$("csMsg").textContent="Link se cloud connect ho raha hai…";
 cloudRun().then(function(){syncing=false;cfgSave();lastSync=Date.now();lastErr="";cloudUi();status("☁️ Cloud me save ✓ "+hhmm(lastSync));$("csMsg").textContent="✓ Cloud connect ho gaya. Ab sabka data yahan dikhega.";safeRender();window.scrollTo(0,0)},
 function(e){syncing=false;CFG=null;cloudUi();$("csMsg").textContent="❌ "+cloudErrText(e)});
 })();
 document.addEventListener("visibilitychange",function(){cloudSync()});
 window.addEventListener("online",function(){cloudSync()});
-var pollN=0,syncSince=0;setInterval(function(){if(!syncing)syncSince=0;else if(!syncSince)syncSince=Date.now();else if(Date.now()-syncSince>60000){syncing=false;syncSince=0}if(document.visibilityState!=="visible")return;pollN++;if(pollN%15===0)cloudSync();else cloudPoll()},20000);
+var lastKick=0;function kick(){if(Date.now()-lastKick<4000)return;lastKick=Date.now();cloudSync()}
+window.addEventListener("focus",kick);window.addEventListener("pageshow",kick);
+var pollN=0,syncSince=0;setInterval(function(){if(!syncing)syncSince=0;else if(!syncSince)syncSince=Date.now();else if(Date.now()-syncSince>60000){syncing=false;syncSince=0}if(document.visibilityState!=="visible")return;pollN++;if(pollN%8===0)cloudSync();else cloudPoll()},12000);
 
 /* ================= EXCEL EXPORT (.xlsx) ================= */
 var CRCT=null;
