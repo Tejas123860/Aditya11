@@ -118,6 +118,42 @@ details.grp>summary small{display:block;font-weight:500;color:var(--mut);font-si
 #toast.on{opacity:1}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:640px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+
+/* ===== UI polish v2 ===== */
+:root{--r:16px;--sh2:0 1px 2px rgba(15,40,35,.05),0 8px 22px rgba(15,40,35,.07)}
+body{background:linear-gradient(180deg,var(--acs),var(--bg) 260px) var(--bg) no-repeat}
+.top{padding:4px 2px 0}
+h1{font-size:21px}
+.card{border-radius:var(--r);box-shadow:var(--sh2);padding:16px}
+details.grp{border-radius:var(--r);box-shadow:var(--sh2)}
+.sechead{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+.sechead .si{width:46px;height:46px;border-radius:14px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-size:23px;box-shadow:var(--sh2);flex:0 0 auto}
+.sechead b{display:block;font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+.sechead small{display:block;color:var(--mut);font-size:13px;line-height:1.3;margin-top:1px}
+.stat{border-radius:14px;box-shadow:var(--sh2);position:relative;overflow:hidden;padding:11px 12px 10px 15px}
+.stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--bd)}
+.stat:has(.in)::before{background:var(--in)}
+.stat:has(.out)::before{background:var(--out)}
+.stat b{font-size:19px}
+button{transition:transform .09s ease,background-color .15s ease,border-color .15s ease,box-shadow .15s ease,opacity .15s ease}
+button:active,.ghost:active{transform:scale(.97)}
+.go{min-height:50px;border-radius:12px;box-shadow:0 3px 10px rgba(15,118,110,.25);font-size:16px}
+.go:active{box-shadow:none}
+.ghost{border-radius:12px}
+input,select,textarea{border-radius:12px;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac);background:var(--card);box-shadow:0 0 0 3px var(--acs)}
+.chip{transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+.tab{transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}
+.item,.person,.thead{transition:background-color .12s ease}
+.item:active,.person:active,.thead:active{background:var(--field)}
+.mc{border-radius:14px}
+#s-hisab:not(.hide),#s-tour:not(.hide),#s-mine:not(.hide),#s-set:not(.hide){animation:secIn .24s ease both}
+@keyframes secIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.bnav{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--card) 90%,transparent);box-shadow:0 -6px 22px rgba(0,0,0,.07);padding-top:6px}
+.bnav button{font-size:10.5px;line-height:1.15;text-align:center;min-height:58px;justify-content:flex-start;padding:7px 2px 4px;overflow-wrap:anywhere}
+.bnav button span{font-size:21px;transition:transform .18s ease}
+.bnav button.on span{transform:translateY(-1px) scale(1.14)}
+#toast{box-shadow:0 6px 20px rgba(0,0,0,.2)}
 </style>
 </head>
 <body>
@@ -132,8 +168,9 @@ details.grp>summary small{display:block;font-weight:500;color:var(--mut);font-si
 <div id="actHint" class="hint hide"><button class="link" data-a="goprof" type="button">✏️ Apna naam daalo</button> taaki sabko dikhe kisne badlav kiya.</div>
 <div id="actList" class="card hide"></div>
 
-<!-- ============ SECTION 1: HISAB ============ -->
+<!-- ============ SECTION 1: COLLECTION (id: hisab) ============ -->
 <div id="s-hisab">
+<div class="sechead"><span class="si">💰</span><div><b>Collection</b><small>Team ka paisa: kisne diya, kharcha aur bacha</small></div></div>
 <div class="stats s3">
 <div class="stat"><small>Mila</small><b class="in" id="tin">₹0</b></div>
 <div class="stat"><small>Kharcha</small><b class="out" id="tout">₹0</b></div>
@@ -185,8 +222,9 @@ details.grp>summary small{display:block;font-weight:500;color:var(--mut);font-si
 </section>
 </div>
 
-<!-- ============ SECTION 2: TOURNAMENT ============ -->
+<!-- ============ SECTION 2: VAYAL TOURNAMENT (id: tour) ============ -->
 <div id="s-tour" class="hide">
+<div class="sechead"><span class="si">🏆</span><div><b>Vayal Tournament</b><small>Har team ki fee: advance, match din ka paisa, baki</small></div></div>
 <div class="stats">
 <div class="stat"><small>Total lena hai</small><b id="tTarget">₹0</b></div>
 <div class="stat"><small>Ab tak mila</small><b class="in" id="tPaid">₹0</b></div>
@@ -238,19 +276,20 @@ details.grp>summary small{display:block;font-weight:500;color:var(--mut);font-si
 </section>
 </div>
 
-<!-- ============ SECTION 3: TEAM ENTRY ============ -->
+<!-- ============ SECTION 3: MATCH PLAYED (id: mine) ============ -->
 <div id="s-mine" class="hide">
+<div class="sechead"><span class="si">🏟️</span><div><b>Match Played</b><small>Hamari team ke match: kharcha, result aur prize</small></div></div>
 <div class="stats">
-<div class="stat"><small>Kul entries</small><b id="mEnt">0</b></div>
+<div class="stat"><small>Kul matches</small><b id="mEnt">0</b></div>
 <div class="stat"><small>Jeete / Haare</small><b id="mWL">0 / 0</b></div>
 <div class="stat"><small>Kul kharcha</small><b class="out" id="mSpent">₹0</b></div>
 <div class="stat"><small>Kul prize mila</small><b class="in" id="mPrize">₹0</b></div>
 <div class="stat wide"><small>Net (Prize − Kharcha)</small><b id="mNet">₹0</b></div>
 </div>
 <details class="grp" id="mForm" open>
-<summary><span id="mTitle">➕ Nayi team entry</span></summary>
+<summary><span id="mTitle">➕ Naya match add karo</span></summary>
 <div class="gb">
-<label for="eName">Tournament / match ka naam</label>
+<label for="eName">Match / tournament ka naam</label>
 <input id="eName" placeholder="Jaise: Vasai Premier Cup">
 <label for="eLoc">Kaha khele (location)</label>
 <input id="eLoc" placeholder="Jaise: Thane, Andheri ground">
@@ -275,8 +314,8 @@ details.grp>summary small{display:block;font-weight:500;color:var(--mut);font-si
 </div>
 </details>
 <section class="card">
-<h2>Saari team entries</h2>
-<input id="mQ" placeholder="Location ya tournament se dhundho">
+<h2>Saare matches</h2>
+<input id="mQ" placeholder="Match ya location se dhundho">
 <div id="mList"></div>
 </section>
 </div>
@@ -294,9 +333,9 @@ details.grp>summary small{display:block;font-weight:500;color:var(--mut);font-si
 </div>
 </details>
 <details class="grp" id="g-tour">
-<summary><span>🏆 Tournament settings<small>Tournament ka naam, fee, teams ki ginti</small></span></summary>
+<summary><span>🏆 Vayal Tournament settings<small>Naam, fee, teams ki ginti</small></span></summary>
 <div class="gb">
-<label for="mName">Tournament ka naam</label>
+<label for="mName">Vayal Tournament ka naam</label>
 <input id="mName" placeholder="Jaise: Sunday Cup 2026">
 <div class="row">
 <div><label for="mFee">Har team se ₹</label><input id="mFee" type="number" inputmode="decimal"></div>
@@ -343,7 +382,7 @@ details.grp>summary small{display:block;font-weight:500;color:var(--mut);font-si
 <div class="gb stack">
 <button class="go" id="xlBtn" type="button">📊 Excel (.xlsx) file banao</button>
 <button class="ghost hide" id="xlShare" type="button" style="width:100%">📤 Excel share karo (WhatsApp / Drive)</button>
-<div id="xlMsg" class="msg" style="margin:0">Isme Summary, Hisab, Tournament teams, Tournament payments, Team Entry aur Activity alag-alag sheet me aate hain.</div>
+<div id="xlMsg" class="msg" style="margin:0">Isme Summary, Collection, Vayal Teams, Vayal Payments, Match Played aur Activity alag-alag sheet me aate hain.</div>
 </div>
 </details>
 <details class="grp" id="bkCard">
@@ -373,9 +412,9 @@ details.grp>summary small{display:block;font-weight:500;color:var(--mut);font-si
 <details class="grp help" id="g-help">
 <summary><span>❓ Kaise use karein</span></summary>
 <div class="gb"><ol>
-<li><b>Hisab:</b> Paisa mila ya diya? Naam aur amount daalo, Save karo. History me edit ya delete ho jata hai.</li>
-<li><b>Tournament:</b> Team ka naam likho, advance ya match din ka paisa jodo. Baki list WhatsApp par bhej sakte ho.</li>
-<li><b>Team Entry:</b> Apni team ka kharcha, result aur prize likho. Net profit ya loss apne aap dikhta hai.</li>
+<li><b>Collection:</b> Paisa mila ya diya? Naam aur amount daalo, Save karo. History me edit ya delete ho jata hai.</li>
+<li><b>Vayal Tournament:</b> Team ka naam likho, advance ya match din ka paisa jodo. Baki list WhatsApp par bhej sakte ho.</li>
+<li><b>Match Played:</b> Apni team ke match ka kharcha, result aur prize likho. Net profit ya loss apne aap dikhta hai.</li>
 <li><b>Mera naam</b> zaroor daalo, taaki sabko pata chale kisne badlav kiya.</li>
 <li><b>Backup</b> har hafte lo. Cloud sync se doosre phone par same data milta hai.</li>
 </ol></div>
@@ -385,9 +424,9 @@ details.grp>summary small{display:block;font-weight:500;color:var(--mut);font-si
 </main>
 
 <nav class="bnav" aria-label="Sections">
-<button data-a="sec" data-id="hisab" class="on" type="button"><span>📒</span>Hisab</button>
-<button data-a="sec" data-id="tour" type="button"><span>🏆</span>Tournament</button>
-<button data-a="sec" data-id="mine" type="button"><span>🤝</span>Team Entry</button>
+<button data-a="sec" data-id="hisab" class="on" type="button"><span>💰</span>Collection</button>
+<button data-a="sec" data-id="tour" type="button"><span>🏆</span>Vayal Tournament</button>
+<button data-a="sec" data-id="mine" type="button"><span>🏟️</span>Match Played</button>
 <button data-a="sec" data-id="set" type="button"><span>⚙️</span>Settings</button>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -595,7 +634,7 @@ function tBakiText(){
 var m=meta(),L=[];
 teams().forEach(function(t){var s=tState(t,m.fee);if(s.rem>0)L.push(t.n+". "+t.name+" - baki "+inr(s.rem)+(s.paid>0?" (diya "+inr(s.paid)+")":""))});
 var tot=0;teams().forEach(function(t){tot+=Math.max(0,tState(t,m.fee).rem)});
-return "🏆 "+(m.name||"Tournament")+" - Baki list\nHar team: "+inr(m.fee)+"\n\n"+(L.length?L.join("\n"):"Sabne pura paisa de diya ✓")+"\n\nKul baki: "+inr(tot);
+return "🏆 "+(m.name||"Vayal Tournament")+" - Baki list\nHar team: "+inr(m.fee)+"\n\n"+(L.length?L.join("\n"):"Sabne pura paisa de diya ✓")+"\n\nKul baki: "+inr(tot);
 }
 function renderTour(){
 var m=meta(),T=teams();
@@ -643,7 +682,7 @@ s.items=s.items.filter(function(x){return !test(x)});rm.forEach(function(x){s.to
 if(s.col)rm.forEach(function(x){s.col.doc(String(x.id)).delete().catch(function(){})});
 okStatus(s);
 }
-var DZ={ent:"Hisab ki saari entries delete",team:"Tournament reset (teams ke naam + saari payments)",mine:"Saari Team Entry records delete",all:"SAB KUCH delete (admin PIN rahega)"};
+var DZ={ent:"Collection ki saari entries delete",team:"Vayal Tournament reset (teams ke naam + saari payments)",mine:"Saare Match Played records delete",all:"SAB KUCH delete (admin PIN rahega)"};
 function dangerSync(){Object.keys(DZ).forEach(function(k){var b=$("dz_"+k);if(!b)return;b.textContent=delArm==="w"+k?"Pakka? Dobara dabao: "+DZ[k]:(isAdmin?"🗑️ ":"🔒 ")+DZ[k]})}
 function extraAct(a,id){
 if(a==="hmore"){hLimit+=60;renderHisab();return true}
@@ -660,7 +699,7 @@ putTeam(t);$("nTeam").value="";renderAll();$("nTeamMsg").textContent="✓ Team j
 if(a==="tdelteam"){if(needAdmin())arm("dt"+id,function(){sDel(S.team,id);if(openTeam===id)openTeam=null;renderAll()});return true}
 if(a==="hdelperson"){if(needAdmin())arm("hp"+id,function(){
 var ty=id.charAt(0)==="i"?"in":"out",nm2=id.slice(ty.length);
-wipe(S.ent,function(x){return x.t===ty&&nk(x.n)===nm2});logAct("Hisab: "+nm2+" ki saari entries delete");renderAll()});return true}
+wipe(S.ent,function(x){return x.t===ty&&nk(x.n)===nm2});logAct("Collection: "+nm2+" ki saari entries delete");renderAll()});return true}
 if(a==="wipe"){if(needAdmin())arm("w"+id,function(){
 if(id==="ent"||id==="all")wipe(S.ent,function(){return true});
 if(id==="team"||id==="all")wipe(S.team,function(){return true});
@@ -747,12 +786,12 @@ $("eRes").addEventListener("change",syncRound);
 function mReset(){
 mEditId=null;["eName","eLoc","eAdv","eBal","ePrize","eNote"].forEach(function(i){$(i).value=""});
 $("eDate").value=today();$("eRes").value="pending";$("eRound").selectedIndex=0;syncRound();
-$("mTitle").textContent="➕ Nayi team entry";$("mSave").textContent="Save karo";$("mCancel").classList.add("hide");
+$("mTitle").textContent="➕ Naya match add karo";$("mSave").textContent="Save karo";$("mCancel").classList.add("hide");
 }
 $("mCancel").addEventListener("click",function(){mReset();mmsg("")});
 $("mSave").addEventListener("click",function(){
 var name=$("eName").value.trim(),loc=$("eLoc").value.trim();
-if(!name&&!loc){mmsg("Tournament ka naam ya location daalo.");return}
+if(!name&&!loc){mmsg("Match ya tournament ka naam, ya location daalo.");return}
 var e=mEditId?find(S.mine,mEditId):null;
 var data={name:name,loc:loc,d:$("eDate").value||today(),adv:num($("eAdv").value),bal:num($("eBal").value),res:$("eRes").value,round:$("eRes").value==="lost"?$("eRound").value:"",prize:num($("ePrize").value),note:$("eNote").value.trim()};
 if(e){for(var k in data)e[k]=data[k]}else{data.id=uid();e=data}
@@ -764,7 +803,7 @@ var e=find(S.mine,id);if(!e)return;
 mEditId=id;$("eName").value=e.name||"";$("eLoc").value=e.loc||"";$("eDate").value=e.d||today();
 $("eAdv").value=e.adv||"";$("eBal").value=e.bal||"";$("eRes").value=e.res||"pending";syncRound();
 if(e.round)$("eRound").value=e.round;$("ePrize").value=e.prize||"";$("eNote").value=e.note||"";
-$("mTitle").textContent="✏️ Entry edit kar rahe ho";$("mSave").textContent="Update karo";$("mCancel").classList.remove("hide");$("mForm").open=true;window.scrollTo(0,0);
+$("mTitle").textContent="✏️ Match edit kar rahe ho";$("mSave").textContent="Update karo";$("mCancel").classList.remove("hide");$("mForm").open=true;window.scrollTo(0,0);
 }
 function resText(e){
 if(e.res==="won")return '<span class="in">🏆 Jeete (Winner)</span>';
@@ -935,20 +974,20 @@ function pad2(n){return ("0"+n).slice(-2)}
 function ago(t){var d=Math.floor((Date.now()-t)/1000);if(d<45)return "abhi";if(d<3600)return Math.max(1,Math.round(d/60))+" min pehle";if(d<86400)return Math.round(d/3600)+" ghante pehle";var x=new Date(t);return fd(x.getFullYear()+"-"+pad2(x.getMonth()+1)+"-"+pad2(x.getDate()))+" "+hhmm(t)}
 function descPut(s,old,nw){
 var n=s.name;
-if(n==="entries")return (old?"Hisab edit: ":"Hisab: ")+(nw.t==="in"?"+":"−")+inr(nw.a)+" "+nw.n+(nw.note?" ("+nw.note+")":"");
-if(n==="myentries")return (old?"Team Entry edit: ":"Team Entry: ")+(nw.name||nw.loc||"-")+(nw.loc&&nw.name?" ("+nw.loc+")":"")+" · "+(nw.res==="won"?"Jeete":nw.res==="lost"?"Haare":"Abhi baaki")+" · kharcha "+inr((nw.adv||0)+(nw.bal||0))+(nw.prize?" · prize "+inr(nw.prize):"");
+if(n==="entries")return (old?"Collection edit: ":"Collection: ")+(nw.t==="in"?"+":"−")+inr(nw.a)+" "+nw.n+(nw.note?" ("+nw.note+")":"");
+if(n==="myentries")return (old?"Match Played edit: ":"Match Played: ")+(nw.name||nw.loc||"-")+(nw.loc&&nw.name?" ("+nw.loc+")":"")+" · "+(nw.res==="won"?"Jeete":nw.res==="lost"?"Haare":"Abhi baaki")+" · kharcha "+inr((nw.adv||0)+(nw.bal||0))+(nw.prize?" · prize "+inr(nw.prize):"");
 if(n==="tteams"){
 var op=old?(old.pays||[]):[],np=nw.pays||[];
-if(np.length>op.length){var ids={};op.forEach(function(x){ids[x.id]=1});var p=np.filter(function(x){return !ids[x.id]})[0]||np[np.length-1];return "Tournament: "+nw.name+" · "+(p.kind==="match"?"Match din":"Advance")+" "+inr(p.a)+" aaya"+(p.from?" ("+p.from+")":"")}
-if(np.length<op.length)return "Tournament: "+nw.name+" ki ek payment hatayi";
+if(np.length>op.length){var ids={};op.forEach(function(x){ids[x.id]=1});var p=np.filter(function(x){return !ids[x.id]})[0]||np[np.length-1];return "Vayal Tournament: "+nw.name+" · "+(p.kind==="match"?"Match din":"Advance")+" "+inr(p.a)+" aaya"+(p.from?" ("+p.from+")":"")}
+if(np.length<op.length)return "Vayal Tournament: "+nw.name+" ki ek payment hatayi";
 if(old&&old.name!==nw.name)return "Team ka naam badla: "+old.name+" → "+nw.name;
-return old?"Tournament: "+nw.name+" update":"Nayi team jodi: "+nw.name}
-if(n==="meta"){if(nw.id==="admin")return old?"Admin PIN badla":"Admin PIN set kiya";return "Tournament settings: "+(nw.name?nw.name+" · ":"")+"fee "+inr(nw.fee)+" · "+nw.count+" teams"}
+return old?"Vayal Tournament: "+nw.name+" update":"Nayi team jodi: "+nw.name}
+if(n==="meta"){if(nw.id==="admin")return old?"Admin PIN badla":"Admin PIN set kiya";return "Vayal Tournament settings: "+(nw.name?nw.name+" · ":"")+"fee "+inr(nw.fee)+" · "+nw.count+" teams"}
 return "Badlav"}
 function descDel(s,x){
 var n=s.name;
-if(n==="entries")return "Hisab entry delete: "+(x.t==="in"?"+":"−")+inr(x.a)+" "+x.n;
-if(n==="myentries")return "Team Entry delete: "+(x.name||x.loc||"-");
+if(n==="entries")return "Collection entry delete: "+(x.t==="in"?"+":"−")+inr(x.a)+" "+x.n;
+if(n==="myentries")return "Match Played delete: "+(x.name||x.loc||"-");
 if(n==="tteams")return "Team delete: "+x.name;
 return "Delete"}
 function logAct(w,k){
@@ -1133,7 +1172,7 @@ $("csCheck").addEventListener("click",function(){
 if(!CFG)return;var msg=$("csMsg");msg.textContent="Cloud check ho raha hai…";
 Promise.all([S.ent,S.team,S.mine].map(function(s){return fsGet(s)})).then(function(r){
 var ce=r[0].items.length,cp=0;r[1].items.forEach(function(t){cp+=(t.pays||[]).length});var cm=r[2].items.length,l=cntLocal();
-msg.textContent="Cloud me: "+ce+" entries, "+cp+" tournament payments, "+cm+" team entries. Is phone me: "+l.e+", "+l.p+", "+l.m+". "+((ce===l.e&&cp===l.p&&cm===l.m)?"✓ Barabar hai.":"Alag hain. 'Abhi sync karo' dabao.");
+msg.textContent="Cloud me: "+ce+" collection entries, "+cp+" vayal payments, "+cm+" matches. Is phone me: "+l.e+", "+l.p+", "+l.m+". "+((ce===l.e&&cp===l.p&&cm===l.m)?"✓ Barabar hai.":"Alag hain. 'Abhi sync karo' dabao.");
 },function(e){msg.textContent="❌ "+cloudErrText(e)});
 });
 function parseCode(raw){raw=String(raw||"").trim();if(raw.indexOf("#s=")>-1)raw=raw.split("#s=")[1];try{var o=JSON.parse(unb64u(raw.trim()));return (o&&o.p&&o.k&&o.c)?o:null}catch(e){return null}}
@@ -1213,7 +1252,7 @@ S.ent.items.forEach(function(x){x.t==="in"?i+=x.a:o+=x.a});
 var tgt=m.fee*T.length,paid=0,rem=0;
 T.forEach(function(t){var q=tState(t,m.fee);paid+=q.paid;if(q.rem>0)rem+=q.rem});
 var sp=0,pz=0;S.mine.items.forEach(function(e){sp+=(e.adv||0)+(e.bal||0);pz+=e.prize||0});
-var sum=[["Cheez","Value"],["HISAB",""],["Paisa mila",r2(i)],["Kharcha",r2(o)],["Bacha",r2(i-o)],["",""],["TOURNAMENT: "+(m.name||""),""],["Fee per team",m.fee],["Teams",T.length],["Kul lena hai",r2(tgt)],["Ab tak mila",r2(paid)],["Kul baki",r2(rem)],["",""],["TEAM ENTRY",""],["Kul entries",S.mine.items.length],["Kul kharcha",r2(sp)],["Kul prize",r2(pz)],["Net (prize - kharcha)",r2(pz-sp)],["",""],["Export date",fd(today())]];
+var sum=[["Cheez","Value"],["COLLECTION",""],["Paisa mila",r2(i)],["Kharcha",r2(o)],["Bacha",r2(i-o)],["",""],["VAYAL TOURNAMENT: "+(m.name||""),""],["Fee per team",m.fee],["Teams",T.length],["Kul lena hai",r2(tgt)],["Ab tak mila",r2(paid)],["Kul baki",r2(rem)],["",""],["MATCH PLAYED",""],["Kul matches",S.mine.items.length],["Kul kharcha",r2(sp)],["Kul prize",r2(pz)],["Net (prize - kharcha)",r2(pz-sp)],["",""],["Export date",fd(today())]];
 var hs=[["Date","Type","Naam","Mila (₹)","Kharcha (₹)","Note"]];
 sorted(S.ent.items).reverse().forEach(function(x){hs.push([fd(x.d),x.t==="in"?"Paisa mila":"Paisa diya / kharcha",x.n,x.t==="in"?x.a:"",x.t==="in"?"":x.a,x.note||""])});
 var ts=[["Team No","Team Naam","Fee (₹)","Advance (₹)","Match din (₹)","Kul aaya (₹)","Baki (₹)","Status"]];
@@ -1221,12 +1260,12 @@ var ps=[["Team No","Team Naam","Date","Type","Kisne diya","Phone","Amount (₹)"
 T.forEach(function(t){var q=tState(t,m.fee),z=splitPay(t);
 ts.push([t.n,t.name,m.fee,z.adv,z.mt,q.paid,Math.max(0,q.rem),q.st==="done"?"Pura":(q.st==="none"?"Kuch nahi diya":"Baki hai")]);
 (t.pays||[]).slice().sort(function(a,b){return (a.d||"").localeCompare(b.d||"")}).forEach(function(p){ps.push([t.n,t.name,fd(p.d),p.kind==="match"?"Match din":"Advance",p.from||"",p.phone||"",p.a,p.note||""])})});
-var es=[["Tournament","Location","Date","Advance (₹)","Match din baki (₹)","Kul kharcha (₹)","Result","Round","Prize (₹)","Net (₹)","Note"]];
+var es=[["Match / Tournament","Location","Date","Advance (₹)","Match din baki (₹)","Kul kharcha (₹)","Result","Round","Prize (₹)","Net (₹)","Note"]];
 sorted(S.mine.items).reverse().forEach(function(e){var k=r2((e.adv||0)+(e.bal||0));
 var rd=e.res==="lost"&&e.round?(/^\d+$/.test(e.round)?"Round "+e.round:e.round):"";
 es.push([e.name||"",e.loc||"",fd(e.d),e.adv||0,e.bal||0,k,e.res==="won"?"Jeete":(e.res==="lost"?"Haare":"Abhi baaki"),rd,e.prize||0,r2((e.prize||0)-k),e.note||""])});
 var as=[["Time","Kisne","Badlav"]];S.log.items.slice().sort(function(a,b){return b.t-a.t}).forEach(function(x){var d=new Date(x.t);as.push([fd(d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()))+" "+hhmm(x.t),x.by,x.w])});
-return [{name:"Summary",rows:sum,w:[26,18]},{name:"Hisab",rows:hs,w:[12,20,22,14,14,30]},{name:"Tournament Teams",rows:ts,w:[9,24,10,13,14,13,11,16]},{name:"Tournament Payments",rows:ps,w:[9,24,12,12,20,16,13,26]},{name:"Team Entry",rows:es,w:[26,20,12,13,17,15,12,14,12,12,28]},{name:"Activity",rows:as,w:[18,18,70]}];
+return [{name:"Summary",rows:sum,w:[26,18]},{name:"Collection",rows:hs,w:[12,20,22,14,14,30]},{name:"Vayal Teams",rows:ts,w:[9,24,10,13,14,13,11,16]},{name:"Vayal Payments",rows:ps,w:[9,24,12,12,20,16,13,26]},{name:"Match Played",rows:es,w:[26,20,12,13,17,15,12,14,12,12,28]},{name:"Activity",rows:as,w:[18,18,70]}];
 }
 var isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
 function xlGo(share){
